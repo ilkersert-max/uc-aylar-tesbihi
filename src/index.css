@@ -194,7 +194,7 @@ button.list-item:active { transform: scale(.99); }
 @media (min-width: 900px) {
   .counter-layout {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
-    align-items: center;
+    align-items: start;
     gap: clamp(28px, 4vw, 64px);
   }
   .counter-info { align-items: flex-start; text-align: left; }
