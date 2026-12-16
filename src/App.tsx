@@ -30,8 +30,25 @@ export default function App() {
   const [activeTodayId, setActiveTodayId] = useState<string | null>(null);
   const [manual, setManual] = useState('');
   const [manualError, setManualError] = useState('');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreenSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
   useEffect(() => saveStore(store), [store]);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      // desteklenmiyor/engelli: uygulama normal pencerede calismaya devam eder
+    }
+  };
 
   // Gece yarisini kacirma: odak/gorunurluk ve kisa araliktaki kontrolde tarihi tazele.
   // Sayaclar degismez; yalniz baglam karti (bugunun zikri) yenilenir.
@@ -108,6 +125,15 @@ export default function App() {
       <header>
         <h1>Üç Aylar Tesbihi</h1>
         <p className="muted">Recep · Şaban · Ramazan</p>
+        {fullscreenSupported && (
+          <button
+            className="btn small-btn fs-btn"
+            onClick={toggleFullscreen}
+            aria-pressed={isFullscreen}
+          >
+            {isFullscreen ? 'Tam ekrandan çık' : 'Tam ekran'}
+          </button>
+        )}
       </header>
 
       <div className="context-card" aria-live="polite">
