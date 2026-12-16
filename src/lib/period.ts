@@ -20,6 +20,11 @@ export function diffDays(fromKey: string, toKey: string): number {
   return Math.round((parse(toKey) - parse(fromKey)) / 86_400_000);
 }
 
+/** Bir zikrin donemi boyunca cekilmesi gereken toplam adet (gun sayisi x gunluk hedef). */
+export function expectedForDhikr(d: Dhikr): number {
+  return (diffDays(d.periodStart, d.periodEnd) + 1) * d.defaultTarget;
+}
+
 export function segmentForDay(dayInMonth: number): DaySegment {
   if (dayInMonth <= 10) return '1-10';
   if (dayInMonth <= 20) return '11-20';

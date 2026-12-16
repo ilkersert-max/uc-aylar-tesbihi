@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MONTH_LABELS, type MonthId, type StoreV2 } from './data/model';
 import { DHIKRS, MONTH_PERIODS } from './data/seed';
-import { resolveToday } from './lib/period';
+import { expectedForDhikr, resolveToday } from './lib/period';
 import {
   bumpCounter,
   getCounter,
@@ -249,18 +249,25 @@ export default function App() {
 
       {tab === 'zikirler' && (
         <main>
-          {MONTH_PERIODS.map((period) => (
+          {MONTH_PERIODS.map((period) => {
+            const monthDhikrs = DHIKRS.filter((d) => d.months.includes(period.id));
+            const monthExpected = monthDhikrs.reduce((a, d) => a + expectedForDhikr(d), 0);
+            return (
             <section key={period.id} className="month-section">
               <h2>
                 {MONTH_LABELS[period.id]}{' '}
                 <span className="muted small-inline">
                   {fmtDate(period.startDate)} – {fmtDate(period.endDate)}
                 </span>
+                <span className="muted small-inline block">
+                  Çekilen {fmtNum(monthTotal(store, period.id))} / Toplam {fmtNum(monthExpected)} adet
+                </span>
               </h2>
               <ul className="list">
-                {DHIKRS.filter((d) => d.months.includes(period.id)).map((d) => {
+                {monthDhikrs.map((d) => {
                   const total = getCounter(store, d.id);
-                  const t = turInfo(total);
+                  const expected = expectedForDhikr(d);
+                  const pct = expected ? Math.min(100, Math.round((total / expected) * 100)) : 0;
                   return (
                     <li key={d.id}>
                       <button
@@ -276,8 +283,14 @@ export default function App() {
                           </span>
                           {d.meaningTr && <span className="muted block">{d.meaningTr}</span>}
                         </span>
-                        <span className="muted nowrap">
-                          {fmtNum(total)} · {t.turIci}/100
+                        <span className="progress-cell">
+                          <strong>
+                            {fmtNum(total)} / {fmtNum(expected)}
+                          </strong>
+                          <span className="muted block">Çekilen / Toplam adet</span>
+                          <span className="mini-bar" aria-hidden="true">
+                            <span style={{ width: `${pct}%` }} />
+                          </span>
                         </span>
                       </button>
                     </li>
@@ -285,7 +298,8 @@ export default function App() {
                 })}
               </ul>
             </section>
-          ))}
+            );
+          })}
         </main>
       )}
 
