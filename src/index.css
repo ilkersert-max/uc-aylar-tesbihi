@@ -109,3 +109,17 @@ main h2 { margin: 4px 0; font-size: 1.25rem; }
   .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .counter { width: min(460px, 40vw, 56dvh); }
 }
+
+/* Kisa/yatay ekran: ust bloklar sikisir, sayac yukseklige gore kucultur */
+@media (max-height: 760px) {
+  .app { padding-top: 10px; }
+  header h1 { font-size: 1.35rem; }
+  .context-card { margin-top: 8px; padding: 8px 12px; }
+  .month-row { margin: 8px 0 4px; }
+  .chip { min-height: 40px; }
+  .arabic { margin: 6px 0 2px; font-size: 1.5rem; }
+  main h2 { font-size: 1.1rem; margin: 2px 0; }
+  .counter { width: min(300px, 52vw, 36dvh); margin: 8px 0; }
+  .row { margin-top: 10px; }
+  .small { margin-top: 10px; }
+}
