@@ -329,18 +329,29 @@ export default function App() {
         <main>
           <h2>İlerleme</h2>
           <p className="big">{fmtNum(totalCounters(store))}</p>
-          <p className="muted">üç ayların genel toplamı</p>
+          <p className="muted">
+            Çekilen {fmtNum(totalCounters(store))} / Toplam{' '}
+            {fmtNum(DHIKRS.reduce((a, d) => a + expectedForDhikr(d), 0))} adet
+          </p>
           {totalCounters(store) === 0 && (
             <p className="muted">Henüz çekim yok — ilk zikrini Sayaç ekranından başlat.</p>
           )}
-          {MONTHS.map((m) => (
+          {MONTHS.map((m) => {
+            const monthDhikrs = DHIKRS.filter((d) => d.months.includes(m));
+            const monthExpected = monthDhikrs.reduce((a, d) => a + expectedForDhikr(d), 0);
+            return (
             <section key={m} className="month-section">
               <h3>
-                {MONTH_LABELS[m]} <span className="muted">· {fmtNum(monthTotal(store, m))}</span>
+                {MONTH_LABELS[m]}
+                <span className="muted small-inline block">
+                  Çekilen {fmtNum(monthTotal(store, m))} / Toplam {fmtNum(monthExpected)} adet
+                </span>
               </h3>
               <ul className="list">
-                {DHIKRS.filter((d) => d.months.includes(m)).map((d) => {
+                {monthDhikrs.map((d) => {
                   const total = getCounter(store, d.id);
+                  const expected = expectedForDhikr(d);
+                  const pct = expected ? Math.min(100, Math.round((total / expected) * 100)) : 0;
                   const t = turInfo(total);
                   return (
                     <li key={d.id} className="list-item static">
@@ -348,18 +359,25 @@ export default function App() {
                         <strong>{d.transliteration}</strong>
                         <span className="muted block">
                           {d.segment === 'all' ? 'Her gün' : `${d.segment} dilimi`} · {t.completedTurs} tur
-                          tamamlandı
+                          tamamlandı · Bu tur {t.turIci}/100
                         </span>
                       </span>
-                      <strong className="nowrap">
-                        {fmtNum(total)} <span className="muted">({t.turIci}/100)</span>
-                      </strong>
+                      <span className="progress-cell">
+                        <strong>
+                          {fmtNum(total)} / {fmtNum(expected)}
+                        </strong>
+                        <span className="muted block">Çekilen / Toplam adet</span>
+                        <span className="mini-bar" aria-hidden="true">
+                          <span style={{ width: `${pct}%` }} />
+                        </span>
+                      </span>
                     </li>
                   );
                 })}
               </ul>
             </section>
-          ))}
+            );
+          })}
         </main>
       )}
 
