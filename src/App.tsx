@@ -163,7 +163,8 @@ export default function App() {
       </div>
 
       {tab === 'sayac' && (
-        <main>
+        <main className="counter-layout">
+          <div className="counter-info">
           {store.autoFollow !== false && context.todaysDhikrs.length > 1 && (
             <div className="month-row" aria-label="Bugünün zikirleri">
               {context.todaysDhikrs.map((d) => (
@@ -186,23 +187,35 @@ export default function App() {
             {MONTH_LABELS[dhikr.months[0]]} · {dhikr.segment === 'all' ? 'her gün' : `${dhikr.segment} günü`} ·{' '}
             {fmtDate(dhikrPeriod.startDate)} – {fmtDate(dhikrPeriod.endDate)}
           </p>
+          </div>
 
+          <div className="counter-hero">
           <button
             className="counter"
             aria-label={`Sayacı artır. Toplam sayı: ${count}`}
             onClick={() => setStore((s) => bumpCounter(s, dhikr.id, 1))}
           >
-            <span className="counter-num">{fmtNum(count)}</span>
-            <span className="muted">toplam</span>
+            <svg className="ring" viewBox="0 0 200 200" aria-hidden="true">
+              <circle className="ring-track" cx="100" cy="100" r="88" />
+              <circle
+                className="ring-progress"
+                cx="100"
+                cy="100"
+                r="88"
+                strokeDasharray={553}
+                strokeDashoffset={553 * (1 - tur.percent / 100)}
+              />
+            </svg>
+            <span className="counter-center">
+              <span className="counter-num">{fmtNum(count)}</span>
+              <span className="muted">toplam</span>
+            </span>
           </button>
 
           <p className="tur-line">
             Tur {tur.tur} · Bu tur {tur.turIci}/100
             {tur.turIci === 100 ? ' · Tur tamamlandı ✓' : ` · ${tur.remaining} kaldı`}
           </p>
-          <div className="bar" aria-hidden="true">
-            <div className="bar-fill" style={{ width: `${tur.percent}%` }} />
-          </div>
 
           <div className="manual-row">
             <label htmlFor="manual-count">Sayıyı elle gir</label>
@@ -247,6 +260,7 @@ export default function App() {
             </button>
           </div>
           <p className="muted small">Kaynak: docs/uc-aylar-tesbih-listesi.md</p>
+          </div>
         </main>
       )}
 
@@ -312,6 +326,9 @@ export default function App() {
           <h2>İlerleme</h2>
           <p className="big">{fmtNum(totalCounters(store))}</p>
           <p className="muted">üç ayların genel toplamı</p>
+          {totalCounters(store) === 0 && (
+            <p className="muted">Henüz çekim yok — ilk zikrini Sayaç ekranından başlat.</p>
+          )}
           {MONTHS.map((m) => (
             <section key={m} className="month-section">
               <h3>
