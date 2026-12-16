@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MONTH_LABELS, type MonthId, type StoreV2 } from './data/model';
-import { DHIKRS, MONTH_PERIODS } from './data/seed';
-import { expectedForDhikr, resolveToday } from './lib/period';
+import { DHIKRS } from './data/seed';
+import { dhikrCyclePeriod, expectedForDhikr, resolveToday } from './lib/period';
 import {
   bumpCounter,
   getCounter,
@@ -80,6 +80,7 @@ export default function App() {
 
   const count = getCounter(store, dhikr.id);
   const tur = turInfo(count);
+  const dhikrPeriod = dhikrCyclePeriod(dhikr, context.cycle);
 
   useEffect(() => {
     setManual('');
@@ -116,14 +117,16 @@ export default function App() {
   const contextText =
     context.status === 'inside' && context.month
       ? `Bugün · ${MONTH_LABELS[context.month.id]} · ${context.dayInMonth}. gün · ${context.segment} dilimi`
-      : context.status === 'before' && context.nextMonth
-        ? `${MONTH_LABELS[context.nextMonth.id]} başlangıcına ${context.daysUntilNext} gün kaldı · ${fmtDate(context.nextMonth.startDate)}`
-        : `Üç aylar tamamlandı · Bitiş ${fmtDate(MONTH_PERIODS[MONTH_PERIODS.length - 1].endDate)}`;
+      : `${MONTH_LABELS[context.cycle.months[0].id]} başlangıcına ${context.daysUntilNext} gün kaldı · ${fmtDate(context.cycle.recepStart)}`;
 
   return (
     <div className="app">
       <header>
         <h1>Üç Aylar Tesbihi</h1>
+        <p className="year-heading">
+          {context.cycle.hijriYear} Hicrî · {context.cycle.recepStart.slice(0, 4)}–
+          {context.cycle.endDate.slice(0, 4)} Milâdî
+        </p>
         <p className="muted">Recep · Şaban · Ramazan</p>
         {fullscreenSupported && (
           <button
@@ -181,7 +184,7 @@ export default function App() {
           {dhikr.note && <p className="muted">({dhikr.note})</p>}
           <p className="muted small">
             {MONTH_LABELS[dhikr.months[0]]} · {dhikr.segment === 'all' ? 'her gün' : `${dhikr.segment} günü`} ·{' '}
-            {fmtDate(dhikr.periodStart)} – {fmtDate(dhikr.periodEnd)}
+            {fmtDate(dhikrPeriod.startDate)} – {fmtDate(dhikrPeriod.endDate)}
           </p>
 
           <button
@@ -249,7 +252,7 @@ export default function App() {
 
       {tab === 'zikirler' && (
         <main>
-          {MONTH_PERIODS.map((period) => {
+          {context.cycle.months.map((period) => {
             const monthDhikrs = DHIKRS.filter((d) => d.months.includes(period.id));
             const monthExpected = monthDhikrs.reduce((a, d) => a + expectedForDhikr(d), 0);
             return (
@@ -268,6 +271,7 @@ export default function App() {
                   const total = getCounter(store, d.id);
                   const expected = expectedForDhikr(d);
                   const pct = expected ? Math.min(100, Math.round((total / expected) * 100)) : 0;
+                  const cyc = dhikrCyclePeriod(d, context.cycle);
                   return (
                     <li key={d.id}>
                       <button
@@ -279,7 +283,7 @@ export default function App() {
                           {todayIdSet.has(d.id) && <span className="badge">Bugün</span>}
                           <span className="muted block">
                             {d.segment === 'all' ? 'Her gün' : `${d.segment} dilimi`} ·{' '}
-                            {fmtDate(d.periodStart)} – {fmtDate(d.periodEnd)}
+                            {fmtDate(cyc.startDate)} – {fmtDate(cyc.endDate)}
                           </span>
                           {d.meaningTr && <span className="muted block">{d.meaningTr}</span>}
                         </span>

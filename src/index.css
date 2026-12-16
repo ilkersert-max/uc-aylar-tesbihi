@@ -77,6 +77,10 @@ main h2 { margin: 4px 0; font-size: 1.25rem; }
   padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; align-items: center;
 }
 .fs-btn { margin-top: 8px; }
+.year-heading {
+  font-weight: 700; color: #14532d; margin: 2px 0;
+  font-size: clamp(1rem, 2.6vw, 1.35rem); letter-spacing: .02em;
+}
 .small-btn { padding: 6px 14px; min-height: 36px; font-size: .85rem; }
 .tur-line { font-weight: 600; color: #14532d; margin: 0 0 8px; }
 .manual-row {
