@@ -1,33 +1,107 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MONTH_LABELS, type MonthId, type StoreV1 } from './data/model';
-import { DHIKRS } from './data/seed';
-import { bump, loadStore, saveStore, todayCount, todayTotal } from './lib/storage';
+import { MONTH_LABELS, type MonthId, type StoreV2 } from './data/model';
+import { DHIKRS, MONTH_PERIODS } from './data/seed';
+import { resolveToday } from './lib/period';
+import {
+  bumpCounter,
+  getCounter,
+  loadStore,
+  monthTotal,
+  saveStore,
+  setCounter,
+  todayKey,
+  totalCounters,
+  turInfo,
+} from './lib/storage';
 
-type Tab = 'sayac' | 'zikirler' | 'hedefler';
+type Tab = 'sayac' | 'zikirler' | 'ilerleme';
 const MONTHS: MonthId[] = ['recep', 'saban', 'ramazan'];
 
+const fmtNum = (n: number) => n.toLocaleString('tr-TR');
+const fmtDate = (iso: string) => {
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y}`;
+};
+
 export default function App() {
-  const [store, setStore] = useState<StoreV1>(loadStore);
+  const [store, setStore] = useState<StoreV2>(loadStore);
   const [tab, setTab] = useState<Tab>('sayac');
+  const [today, setToday] = useState(() => todayKey());
+  const [activeTodayId, setActiveTodayId] = useState<string | null>(null);
+  const [manual, setManual] = useState('');
+  const [manualError, setManualError] = useState('');
 
   useEffect(() => saveStore(store), [store]);
 
-  const monthDhikrs = useMemo(
-    () => DHIKRS.filter((d) => d.months.includes(store.selected.monthId)),
-    [store.selected.monthId],
-  );
-  const dhikr =
-    monthDhikrs.find((d) => d.id === store.selected.dhikrId) ?? monthDhikrs[0];
-  const count = dhikr ? todayCount(store, dhikr.id) : 0;
-  const progress = dhikr ? Math.min(100, (count / dhikr.defaultTarget) * 100) : 0;
+  // Gece yarisini kacirma: odak/gorunurluk ve kisa araliktaki kontrolde tarihi tazele.
+  // Sayaclar degismez; yalniz baglam karti (bugunun zikri) yenilenir.
+  useEffect(() => {
+    const check = () => setToday(todayKey());
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    const id = window.setInterval(check, 30_000);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+      window.clearInterval(id);
+    };
+  }, []);
 
-  const select = (monthId: MonthId, dhikrId: string) =>
-    setStore((s) => ({ ...s, selected: { monthId, dhikrId } }));
+  const context = useMemo(() => resolveToday(today), [today]);
+  const todayIdSet = useMemo(
+    () => new Set(context.todaysDhikrs.map((d) => d.id)),
+    [context],
+  );
+
+  const manualDhikr = DHIKRS.find((d) => d.id === store.selected.dhikrId) ?? DHIKRS[0];
+  const dhikr =
+    store.autoFollow === false
+      ? manualDhikr
+      : (context.todaysDhikrs.find((d) => d.id === activeTodayId) ??
+        context.todaysDhikrs[0] ??
+        manualDhikr);
+
+  const count = getCounter(store, dhikr.id);
+  const tur = turInfo(count);
+
+  useEffect(() => {
+    setManual('');
+    setManualError('');
+  }, [dhikr.id]);
+
+  const selectDhikr = (id: string, months: MonthId[], goCounter: boolean) => {
+    setStore((s) => ({ ...s, selected: { monthId: months[0], dhikrId: id }, autoFollow: false }));
+    if (goCounter) setTab('sayac');
+  };
 
   const selectMonth = (monthId: MonthId) => {
     const first = DHIKRS.find((d) => d.months.includes(monthId));
-    if (first) select(monthId, first.id);
+    if (first) selectDhikr(first.id, first.months, false);
   };
+
+  const backToToday = () => {
+    setStore((s) => ({ ...s, autoFollow: true }));
+    setActiveTodayId(null);
+    setTab('sayac');
+  };
+
+  const saveManual = () => {
+    const t = manual.trim();
+    if (!/^\d+$/.test(t) || Number(t) > 999_999_999) {
+      setManualError('0 veya üzeri bir tam sayı girin.');
+      return;
+    }
+    setStore((s) => setCounter(s, dhikr.id, Number(t)));
+    setManual('');
+    setManualError('');
+  };
+
+  const contextText =
+    context.status === 'inside' && context.month
+      ? `Bugün · ${MONTH_LABELS[context.month.id]} · ${context.dayInMonth}. gün · ${context.segment} dilimi`
+      : context.status === 'before' && context.nextMonth
+        ? `${MONTH_LABELS[context.nextMonth.id]} başlangıcına ${context.daysUntilNext} gün kaldı · ${fmtDate(context.nextMonth.startDate)}`
+        : `Üç aylar tamamlandı · Bitiş ${fmtDate(MONTH_PERIODS[MONTH_PERIODS.length - 1].endDate)}`;
 
   return (
     <div className="app">
@@ -36,13 +110,22 @@ export default function App() {
         <p className="muted">Recep · Şaban · Ramazan</p>
       </header>
 
+      <div className="context-card" aria-live="polite">
+        <strong>{contextText}</strong>
+        {store.autoFollow === false && context.status === 'inside' && (
+          <button className="btn small-btn" onClick={backToToday}>
+            Bugüne dön
+          </button>
+        )}
+      </div>
+
       <div className="month-row" role="tablist" aria-label="Ay seçimi">
         {MONTHS.map((m) => (
           <button
             key={m}
             role="tab"
-            aria-selected={store.selected.monthId === m}
-            className={store.selected.monthId === m ? 'chip active' : 'chip'}
+            aria-selected={dhikr.months[0] === m}
+            className={dhikr.months[0] === m ? 'chip active' : 'chip'}
             onClick={() => selectMonth(m)}
           >
             {MONTH_LABELS[m]}
@@ -50,39 +133,83 @@ export default function App() {
         ))}
       </div>
 
-      {tab === 'sayac' && dhikr && (
+      {tab === 'sayac' && (
         <main>
+          {store.autoFollow !== false && context.todaysDhikrs.length > 1 && (
+            <div className="month-row" aria-label="Bugünün zikirleri">
+              {context.todaysDhikrs.map((d) => (
+                <button
+                  key={d.id}
+                  className={dhikr.id === d.id ? 'chip active' : 'chip'}
+                  onClick={() => setActiveTodayId(d.id)}
+                >
+                  {d.segment === 'all' ? 'Her gün · ana zikir' : `${d.segment} dilimi`}
+                </button>
+              ))}
+            </div>
+          )}
+
           <p className="arabic" lang="ar" dir="rtl">{dhikr.arabic}</p>
           <h2>{dhikr.transliteration}</h2>
           {dhikr.meaningTr && <p className="muted">{dhikr.meaningTr}</p>}
+          {dhikr.note && <p className="muted">({dhikr.note})</p>}
+          <p className="muted small">
+            {MONTH_LABELS[dhikr.months[0]]} · {dhikr.segment === 'all' ? 'her gün' : `${dhikr.segment} günü`} ·{' '}
+            {fmtDate(dhikr.periodStart)} – {fmtDate(dhikr.periodEnd)}
+          </p>
 
           <button
             className="counter"
-            aria-label={`Sayacı artır. Mevcut sayı: ${count}`}
-            onClick={() => setStore((s) => bump(s, dhikr.id, 1))}
+            aria-label={`Sayacı artır. Toplam sayı: ${count}`}
+            onClick={() => setStore((s) => bumpCounter(s, dhikr.id, 1))}
           >
-            <span className="counter-num">{count}</span>
-            <span className="muted">/ {dhikr.defaultTarget}</span>
+            <span className="counter-num">{fmtNum(count)}</span>
+            <span className="muted">toplam</span>
           </button>
 
+          <p className="tur-line">
+            Tur {tur.tur} · Bu tur {tur.turIci}/100
+            {tur.turIci === 100 ? ' · Tur tamamlandı ✓' : ` · ${tur.remaining} kaldı`}
+          </p>
           <div className="bar" aria-hidden="true">
-            <div className="bar-fill" style={{ width: `${progress}%` }} />
+            <div className="bar-fill" style={{ width: `${tur.percent}%` }} />
           </div>
-          {count >= dhikr.defaultTarget && <p className="done">Hedefe ulaşıldı ✓</p>}
+
+          <div className="manual-row">
+            <label htmlFor="manual-count">Sayıyı elle gir</label>
+            <input
+              id="manual-count"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder={fmtNum(count)}
+              value={manual}
+              onChange={(e) => setManual(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && saveManual()}
+            />
+            <button className="btn" onClick={saveManual}>
+              Kaydet
+            </button>
+          </div>
+          {manualError && (
+            <p className="error" role="alert">
+              {manualError}
+            </p>
+          )}
+          <p className="muted small">Girdiğiniz değer bu zikrin toplamı olur; sayaç gün sonunda sıfırlanmaz.</p>
 
           <div className="row">
-            <button className="btn" onClick={() => setStore((s) => bump(s, dhikr.id, -1))} disabled={count === 0}>
+            <button
+              className="btn"
+              onClick={() => setStore((s) => bumpCounter(s, dhikr.id, -1))}
+              disabled={count === 0}
+            >
               Geri al
             </button>
             <button
               className="btn"
               onClick={() => {
-                if (window.confirm('Bugünkü sayı sıfırlansın mı?')) {
-                  setStore((s) => {
-                    let cur = s;
-                    while (todayCount(cur, dhikr.id) > 0) cur = bump(cur, dhikr.id, -1);
-                    return cur;
-                  });
+                if (window.confirm('Bu zikrin sayacı sıfırlansın mı? Toplam silinir.')) {
+                  setStore((s) => setCounter(s, dhikr.id, 0));
                 }
               }}
               disabled={count === 0}
@@ -90,60 +217,96 @@ export default function App() {
               Sıfırla
             </button>
           </div>
-          <p className="muted small">Kaynak: docs/uc-aylar-tesbih-listesi.md — günlük hedef 100 defadır.</p>
+          <p className="muted small">Kaynak: docs/uc-aylar-tesbih-listesi.md</p>
         </main>
       )}
 
       {tab === 'zikirler' && (
         <main>
-          <h2>{MONTH_LABELS[store.selected.monthId]} zikirleri</h2>
-          <ul className="list">
-            {monthDhikrs.map((d) => (
-              <li key={d.id}>
-                <button
-                  className="list-item"
-                  onClick={() => { select(store.selected.monthId, d.id); setTab('sayac'); }}
-                >
-                  <span>
-                    <strong>{d.transliteration}</strong>
-                    {d.meaningTr && <span className="muted"> — {d.meaningTr}</span>}
-                  </span>
-                  <span className="muted">{todayCount(store, d.id)} / {d.defaultTarget}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {MONTH_PERIODS.map((period) => (
+            <section key={period.id} className="month-section">
+              <h2>
+                {MONTH_LABELS[period.id]}{' '}
+                <span className="muted small-inline">
+                  {fmtDate(period.startDate)} – {fmtDate(period.endDate)}
+                </span>
+              </h2>
+              <ul className="list">
+                {DHIKRS.filter((d) => d.months.includes(period.id)).map((d) => {
+                  const total = getCounter(store, d.id);
+                  const t = turInfo(total);
+                  return (
+                    <li key={d.id}>
+                      <button
+                        className="list-item"
+                        onClick={() => selectDhikr(d.id, d.months, true)}
+                      >
+                        <span>
+                          <strong>{d.transliteration}</strong>
+                          {todayIdSet.has(d.id) && <span className="badge">Bugün</span>}
+                          <span className="muted block">
+                            {d.segment === 'all' ? 'Her gün' : `${d.segment} dilimi`} ·{' '}
+                            {fmtDate(d.periodStart)} – {fmtDate(d.periodEnd)}
+                          </span>
+                          {d.meaningTr && <span className="muted block">{d.meaningTr}</span>}
+                        </span>
+                        <span className="muted nowrap">
+                          {fmtNum(total)} · {t.turIci}/100
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </main>
       )}
 
-      {tab === 'hedefler' && (
+      {tab === 'ilerleme' && (
         <main>
-          <h2>Bugünkü ilerleme</h2>
-          <p className="big">{todayTotal(store)}</p>
-          <p className="muted">toplam zikir (bugün)</p>
-          <ul className="list">
-            {MONTHS.map((m) => {
-              const total = DHIKRS.filter((d) => d.months.includes(m)).reduce(
-                (a, d) => a + todayCount(store, d.id), 0,
-              );
-              return (
-                <li key={m} className="list-item static">
-                  <span>{MONTH_LABELS[m]}</span>
-                  <strong>{total}</strong>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted small">
-            Günlük/aylık hedef tanımları kullanıcı detaylarıyla eklenecek (Goal tipi hazır).
-          </p>
+          <h2>İlerleme</h2>
+          <p className="big">{fmtNum(totalCounters(store))}</p>
+          <p className="muted">üç ayların genel toplamı</p>
+          {MONTHS.map((m) => (
+            <section key={m} className="month-section">
+              <h3>
+                {MONTH_LABELS[m]} <span className="muted">· {fmtNum(monthTotal(store, m))}</span>
+              </h3>
+              <ul className="list">
+                {DHIKRS.filter((d) => d.months.includes(m)).map((d) => {
+                  const total = getCounter(store, d.id);
+                  const t = turInfo(total);
+                  return (
+                    <li key={d.id} className="list-item static">
+                      <span>
+                        <strong>{d.transliteration}</strong>
+                        <span className="muted block">
+                          {d.segment === 'all' ? 'Her gün' : `${d.segment} dilimi`} · {t.completedTurs} tur
+                          tamamlandı
+                        </span>
+                      </span>
+                      <strong className="nowrap">
+                        {fmtNum(total)} <span className="muted">({t.turIci}/100)</span>
+                      </strong>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </main>
       )}
 
       <nav className="tabs" aria-label="Ana gezinme">
-        {([['sayac', 'Sayaç'], ['zikirler', 'Zikirler'], ['hedefler', 'Hedefler']] as [Tab, string][]).map(
+        {([['sayac', 'Sayaç'], ['zikirler', 'Zikirler'], ['ilerleme', 'İlerleme']] as [Tab, string][]).map(
           ([id, label]) => (
-            <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)} aria-current={tab === id}>
+            <button
+              key={id}
+              className={tab === id ? 'tab active' : 'tab'}
+              onClick={() => setTab(id)}
+              aria-current={tab === id}
+            >
               {label}
             </button>
           ),

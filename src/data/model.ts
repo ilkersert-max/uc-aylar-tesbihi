@@ -32,24 +32,15 @@ export interface Dhikr {
   meaningTr?: string;
   /** Orn. "(RECEP AYINDA HERGÜN)" notundaki metin. */
   note?: string;
-  /** Gunluk hedef; kaynak: 100 DEFA. */
+  /** Tur adedi; kaynak: 100 DEFA. Sayac kumulatiftir, gunluk sifirlanmaz. */
   defaultTarget: number;
 }
 
-/** Hedef tipi hazir; UI detaylar netlesince eklenecek. */
-export interface Goal {
-  id: string;
-  dhikrId?: string; // bos ise ay geneli toplam hedefi
-  monthId: MonthId;
-  targetPerDay: number;
-  startDate?: string; // YYYY-MM-DD (yerel)
-  endDate?: string;
-}
-
-export interface StoreV1 {
-  version: 1;
-  /** tarih (YYYY-MM-DD yerel) -> dhikrId -> gunluk sayi */
-  countsByDate: Record<string, Record<string, number>>;
-  goals: Goal[];
+export interface StoreV2 {
+  version: 2;
+  /** dhikrId -> o zikrin kumulatif sayac toplami (gun sonunda sifirlanmaz). */
+  counters: Record<string, number>;
   selected: { monthId: MonthId; dhikrId: string };
+  /** true/undefined: secim tarihten turetilir; false: manuel secim korunur. */
+  autoFollow?: boolean;
 }
