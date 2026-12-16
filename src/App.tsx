@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { MONTH_LABELS, type MonthId, type StoreV2 } from './data/model';
 import { DHIKRS } from './data/seed';
-import { dhikrCyclePeriod, expectedForDhikr, resolveToday } from './lib/period';
+import { dhikrCyclePeriod, expectedForDhikr, moonPhase, resolveToday } from './lib/period';
 import {
   bumpCounter,
   getCounter,
@@ -17,6 +17,14 @@ import {
 type Tab = 'sayac' | 'zikirler' | 'ilerleme';
 const MONTHS: MonthId[] = ['recep', 'saban', 'ramazan'];
 
+/** Gunun vaktine gore atmosfer temasi (seher/gunduz/aksam/gece). */
+function daypartForHour(h: number): string {
+  if (h >= 4 && h < 7) return 'seher';
+  if (h < 18) return 'gunduz';
+  if (h < 21) return 'aksam';
+  return 'gece';
+}
+
 const fmtNum = (n: number) => n.toLocaleString('tr-TR');
 const fmtDate = (iso: string) => {
   const [y, m, d] = iso.split('-');
@@ -27,6 +35,7 @@ export default function App() {
   const [store, setStore] = useState<StoreV2>(loadStore);
   const [tab, setTab] = useState<Tab>('sayac');
   const [today, setToday] = useState(() => todayKey());
+  const [daypart] = useState(() => daypartForHour(new Date().getHours()));
   const [activeTodayId, setActiveTodayId] = useState<string | null>(null);
   const [manual, setManual] = useState('');
   const [manualError, setManualError] = useState('');
@@ -34,6 +43,13 @@ export default function App() {
   const fullscreenSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
   useEffect(() => saveStore(store), [store]);
+
+  useEffect(() => {
+    document.documentElement.dataset.daypart = daypart;
+    return () => {
+      delete document.documentElement.dataset.daypart;
+    };
+  }, [daypart]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
@@ -65,6 +81,7 @@ export default function App() {
   }, []);
 
   const context = useMemo(() => resolveToday(today), [today]);
+  const moon = useMemo(() => moonPhase(today), [today]);
   const todayIdSet = useMemo(
     () => new Set(context.todaysDhikrs.map((d) => d.id)),
     [context],
@@ -101,6 +118,19 @@ export default function App() {
     setStore((s) => ({ ...s, autoFollow: true }));
     setActiveTodayId(null);
     setTab('sayac');
+  };
+
+  const tapCounter = (e: MouseEvent<HTMLButtonElement>) => {
+    setStore((s) => bumpCounter(s, dhikr.id, 1));
+    try {
+      navigator.vibrate?.(12);
+    } catch {
+      // titreşim desteklenmiyor
+    }
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    e.currentTarget.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 650);
   };
 
   const saveManual = () => {
@@ -169,6 +199,13 @@ export default function App() {
       {tab === 'sayac' && (
         <main className="counter-layout">
           <div className="counter-info">
+          <div className="moon-row">
+            <svg className="moon" viewBox="0 0 40 40" aria-hidden="true">
+              <circle className="moon-disc" cx="20" cy="20" r="18" />
+              <path className="moon-lit" d={moon.path} />
+            </svg>
+            <span className="muted">Ay evresi · %{Math.round(moon.illumination * 100)} aydınlık</span>
+          </div>
           {store.autoFollow !== false && context.todaysDhikrs.length > 1 && (
             <div className="month-row" aria-label="Bugünün zikirleri">
               {context.todaysDhikrs.map((d) => (
@@ -197,7 +234,7 @@ export default function App() {
           <button
             className="counter"
             aria-label={`Sayacı artır. Toplam sayı: ${count}`}
-            onClick={() => setStore((s) => bumpCounter(s, dhikr.id, 1))}
+            onClick={tapCounter}
           >
             <svg className="ring" viewBox="0 0 200 200" aria-hidden="true">
               <circle className="ring-track" cx="100" cy="100" r="88" />
@@ -390,6 +427,20 @@ export default function App() {
               onClick={() => setTab(id)}
               aria-current={tab === id}
             >
+              {id === 'sayac' ? (
+                <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8" />
+                  <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+                </svg>
+              ) : id === 'zikirler' ? (
+                <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h10" />
+                </svg>
+              ) : (
+                <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 20v-6M12 20V7M19 20v-9" />
+                </svg>
+              )}
               {label}
             </button>
           ),

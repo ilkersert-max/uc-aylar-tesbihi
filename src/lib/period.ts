@@ -49,6 +49,28 @@ export function expectedForDhikr(d: Dhikr): number {
   return (diffDays(d.periodStart, d.periodEnd) + 1) * d.defaultTarget;
 }
 
+export interface MoonPhase {
+  fraction: number; // 0=yeni ay, .5=dolunay, 1=yeni ay
+  illumination: number; // 0-1
+  waxing: boolean;
+  path: string; // SVG yolu (viewBox 40)
+}
+
+/** Verilen takvim gunundeki ay evresi (sinodik yaklasim; bilinen yeni ay capasindan). */
+export function moonPhase(dateKey: string): MoonPhase {
+  const synodic = 29.530588853;
+  const days = diffDays('2000-01-06', dateKey);
+  const fraction = (((days / synodic) % 1) + 1) % 1;
+  const illumination = (1 - Math.cos(2 * Math.PI * fraction)) / 2;
+  const waxing = fraction <= 0.5;
+  const rx = Math.max(0.01, Math.abs(18 * Math.cos(2 * Math.PI * fraction)));
+  // Aydinlik bolge: sabit yarim (limb) + terminator elipsi.
+  const path = waxing
+    ? `M20,2 A18,18 0 0 1 20,38 A${rx.toFixed(2)},18 0 0 ${fraction < 0.25 ? 0 : 1} 20,2 Z`
+    : `M20,2 A18,18 0 0 0 20,38 A${rx.toFixed(2)},18 0 0 ${fraction < 0.75 ? 0 : 1} 20,2 Z`;
+  return { fraction, illumination, waxing, path };
+}
+
 export function segmentForDay(dayInMonth: number): DaySegment {
   if (dayInMonth <= 10) return '1-10';
   if (dayInMonth <= 20) return '11-20';
