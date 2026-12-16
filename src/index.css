@@ -29,6 +29,8 @@ button { font: inherit; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 
 .app {
+  position: relative;
+  z-index: 0;
   width: 100%;
   min-height: 100dvh;
   padding: clamp(16px, 3vw, 36px) clamp(14px, 4vw, 56px) 110px;
@@ -126,6 +128,14 @@ button.list-item:active { transform: scale(.99); }
   padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; align-items: center;
 }
 .fs-btn { margin-top: 8px; }
+.bg-calligraphy {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none; user-select: none;
+  font-family: 'Noto Naskh Arabic', 'Traditional Arabic', serif;
+  font-size: clamp(6rem, 24vw, 19rem); line-height: 1.05;
+  color: var(--primary); opacity: .07; white-space: nowrap;
+}
 .year-heading {
   font-weight: 700; color: #14532d; margin: 2px 0;
   font-size: clamp(1rem, 2.6vw, 1.35rem); letter-spacing: .02em;

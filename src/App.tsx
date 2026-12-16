@@ -121,6 +121,10 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="bg-calligraphy" aria-hidden="true">
+        <span>ٱللَّه</span>
+        <span>مُحَمَّد</span>
+      </div>
       <header>
         <h1>Üç Aylar Tesbihi</h1>
         <p className="year-heading">
