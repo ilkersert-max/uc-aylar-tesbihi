@@ -90,7 +90,7 @@ export default function App() {
               Sıfırla
             </button>
           </div>
-          <p className="muted small">İçerik taslaktır; kesin zikir listesi ve hedefler onay sonrası güncellenecek.</p>
+          <p className="muted small">Kaynak: docs/uc-aylar-tesbih-listesi.md — günlük hedef 100 defadır.</p>
         </main>
       )}
 

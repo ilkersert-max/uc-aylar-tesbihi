@@ -6,13 +6,33 @@ export const MONTH_LABELS: Record<MonthId, string> = {
   ramazan: 'Ramazan',
 };
 
+/** 10'ar gunluk dilim; 'all' = ay boyunca her gun (Recep ana tesbihi). */
+export type DaySegment = 'all' | '1-10' | '11-20' | '21-30';
+
+export interface MonthPeriod {
+  id: MonthId;
+  startDate: string; // YYYY-MM-DD (yerel); ayin 1. gunu
+  endDate: string; // YYYY-MM-DD; startDate + 29 gun (30. gun)
+  /** Kaynaktaki bicim: orn. "10.12.2026 PERŞEMBE" */
+  startLabel: string;
+}
+
 export interface Dhikr {
   id: string;
   months: MonthId[];
+  segment: DaySegment;
+  /** Dilimin ilk gunu, YYYY-MM-DD. 'all' ise ayin baslangici. */
+  periodStart: string;
+  /** Dilimin son gunu, YYYY-MM-DD (periodStart + 9 gun; 'all' ise ayin sonu). */
+  periodEnd: string;
   arabic?: string;
+  /** Kaynaktaki bicim korunur (orn. buyuk harfli okunus). */
   transliteration: string;
+  /** Anlam parantezindeki metin, duzeltilmeden aynen. */
   meaningTr?: string;
-  /** Tur basina varsayilan hedef — TASLAK, kullanici onayi bekliyor. */
+  /** Orn. "(RECEP AYINDA HERGÜN)" notundaki metin. */
+  note?: string;
+  /** Gunluk hedef; kaynak: 100 DEFA. */
   defaultTarget: number;
 }
 

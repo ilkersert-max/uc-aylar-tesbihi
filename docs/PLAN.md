@@ -2,7 +2,7 @@
 
 > Kapsam: Recep, Şaban ve Ramazan için tesbih / zikir sayacı.
 > Önce web (tarayıcıda çalışan) sürüm; mimari iOS ve Android ile uyumlu kurulur, mobil paketleme Capacitor ile yapılır.
-> Bu doküman **ilk iskelet** içindir. Kesin zikir listeleri, hedef sayıları ve tarih aralıkları kullanıcı detaylarını verince netleşecek — kodda "taslak" diye işaretli içerik dinî kesinlik iddiası taşımaz.
+> Bu doküman **ilk iskelet** içindir. Kesin tesbih listesi kullanıcı görselinden alındı ve [`uc-aylar-tesbih-listesi.md`](uc-aylar-tesbih-listesi.md) veri kaynağı olarak kaydedildi; `src/data/seed.ts` bu kaynaktan beslenir.
 
 ## 1. Teknoloji seçimi önerisi
 
@@ -21,6 +21,7 @@ Alternatif olarak vanilla TS de olabilirdi; React seçildi çünkü sayaç ekran
 ```
 uc-aylar-tesbihi/
 ├─ docs/PLAN.md            # bu doküman
+├─ docs/uc-aylar-tesbih-listesi.md  # görselden birebir döküm (veri kaynağı)
 ├─ index.html              # web giriş noktası (viewport: mobil uyumlu)
 ├─ capacitor.config.ts     # mobil paketleme config'i (uygulama adı/id/webDir)
 ├─ package.json
@@ -33,7 +34,7 @@ uc-aylar-tesbihi/
    ├─ index.css            # mobil öncelikli minimal stil (max 480px, büyük dokunma alanı)
    ├─ data/
    │   ├─ model.ts         # veri modeli tipleri (Dhikr, Goal, Store...)
-   │   └─ seed.ts          # TASLAK zikir içerikleri (kullanıcı onayı bekliyor)
+   │   └─ seed.ts          # tesbih listesi + ay dönemleri (uc-aylar-tesbih-listesi.md'den)
    └─ lib/
        └─ storage.ts       # localStorage yükle/kaydet (sürüm kontrollü)
 ```
@@ -56,7 +57,7 @@ Tek sayfa uygulama, altta 3 sekme (router yok, durum ile geçiş):
 3. **Hedefler / İlerleme**
    - Bugün toplamı, ay başına bugünkü toplam (saklanan veriden türetilir)
    - Günlük / aylık hedef çubukları: hedefler netleşince (`Goal` tipi hazır)
-   - Takvim görünümü (üç ayların günleri): tarih aralığı kararı sonrası
+   - Takvim görünümü (üç ayların günleri): `MONTH_PERIODS` tarihleri hazır, görünüm sonraki adım
 
 Akış: `Zikirler'den seç → Sayaç'ta say → gün sonunda Hedefler'de ilerlemeyi gör`. Hepsi çevrimdışı, veri cihazda kalır.
 
@@ -65,13 +66,26 @@ Akış: `Zikirler'den seç → Sayaç'ta say → gün sonunda Hedefler'de ilerle
 ```ts
 type MonthId = 'recep' | 'saban' | 'ramazan';
 
-interface Dhikr {                 // seed.ts içinde tanımlanır (taslak)
+type DaySegment = 'all' | '1-10' | '11-20' | '21-30';
+
+interface MonthPeriod {           // seed.ts: MONTH_PERIODS
+  id: MonthId;
+  startDate: string;              // YYYY-MM-DD, ayın 1. günü
+  endDate: string;                // startDate + 29 gün
+  startLabel: string;             // kaynaktaki biçim, örn. "10.12.2026 PERŞEMBE"
+}
+
+interface Dhikr {                 // seed.ts: DHIKRS (kaynak: uc-aylar-tesbih-listesi.md)
   id: string;
-  months: MonthId[];              // hangi aylarda listelenecek
+  months: MonthId[];
+  segment: DaySegment;            // 'all' = ay boyunca her gün (yalnız Recep ana tesbihi)
+  periodStart: string;            // dilimin ilk günü YYYY-MM-DD
+  periodEnd: string;              // dilimin son günü YYYY-MM-DD
   arabic?: string;
-  transliteration: string;       // örn. "Sübhanallah"
-  meaningTr?: string;             // Türkçe anlam
-  defaultTarget: number;          // tur başına varsayılan hedef (onay bekliyor)
+  transliteration: string;       // kaynaktaki biçim aynen korunur
+  meaningTr?: string;             // anlam parantezi, düzeltilmeden aynen
+  note?: string;                  // örn. "RECEP AYINDA HERGÜN"
+  defaultTarget: number;          // günlük hedef: 100
 }
 
 interface Goal {                  // hedefler — tip hazır, UI detay sonrası
@@ -96,14 +110,15 @@ interface StoreV1 {               // localStorage'a yazılan tek kayıt
 - Sayılar **gün bazında** saklanır (`countsByDate`), toplamlar/journal türetilir — çift kayıt yok, gün değişince sıfırdan başlar.
 - Tarih anahtarı yerel saat diliminde `YYYY-MM-DD` (IP/sunucu saati yok).
 - Şema sürümü `version: 1`; ileride alan eklenirse migration `storage.ts`'de tek yerde yapılır.
-- Üç ayların **Gregoryen tarih aralıkları koda yazılmadı** (Hijri hesabı mı, kullanıcıca girilen tarihler mi — detayda karar).
+- Üç ayların tarihleri sabittir ve kodda `MONTH_PERIODS`'ta tutulur: Recep 10.12.2026–08.01.2027, Şaban 09.01.2027–07.02.2027, Ramazan 08.02.2027–09.03.2027 (bitiş kaynağı: 09.03.2027). Hijri hesaplama yok. Her zikir kaydı bir 10 günlük dilime (veya Recep'te ayın tamamına) aittir ve günlük 100 defadır.
 
 ## 5. Açık sorular (detay isteği gelince netleşecek)
 
-- Her ay için kesin zikir listesi, okunuş/anlam ve günlük hedef sayıları?
 - Sayaç davranışı: hedef dolunca otomatik tur sayacı mı, ses/titreşim mi, kilid?
-- Tarih aralığı: sabit Gregoryen tarihler mi, Hijri takvime göre otomatik mi?
+- Günlük dilim dışı görüntüleme: sayaçta yalnızca bugünün dilimi mi, tüm dilimler listeden mi seçilecek?
 - İstenen ekler: geri al, arama, karanlık tema, hatırlatma bildirimi (mobilde Capacitor plugin gerekir)?
+
+(Kesin zikir listesi, günlük 100 hedefi ve sabit tarih aralıkları yukarıda çözüldü.)
 
 ## 6. Mobil paketleme yolu (Capacitor, detay sonrası)
 
