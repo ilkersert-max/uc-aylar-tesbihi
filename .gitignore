@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# Capacitor native klasörleri (android/, ios/) `cap add` ile üretilince repoya girer.
