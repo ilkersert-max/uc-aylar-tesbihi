@@ -15,37 +15,7 @@ import {
 } from './lib/storage';
 
 type Tab = 'sayac' | 'zikirler' | 'ilerleme';
-type ThemeId = 'cosmic' | 'editorial' | 'seljuk';
-
-const THEME_KEY = 'uc-aylar-tesbihi:theme';
-const THEME_BG: Record<ThemeId, string> = {
-  cosmic: '#060913',
-  editorial: '#F7F4EB',
-  seljuk: '#161618',
-};
-const THEMES: { id: ThemeId; label: string }[] = [
-  { id: 'cosmic', label: 'Kozmik' },
-  { id: 'editorial', label: 'Mürekkep' },
-  { id: 'seljuk', label: 'Selçuklu' },
-];
-
-function loadTheme(): ThemeId {
-  try {
-    const v = localStorage.getItem(THEME_KEY);
-    return v === 'editorial' || v === 'seljuk' ? v : 'cosmic';
-  } catch {
-    return 'cosmic';
-  }
-}
 const MONTHS: MonthId[] = ['recep', 'saban', 'ramazan'];
-
-/** Gunun vaktine gore atmosfer temasi (seher/gunduz/aksam/gece). */
-function daypartForHour(h: number): string {
-  if (h >= 4 && h < 7) return 'seher';
-  if (h < 18) return 'gunduz';
-  if (h < 21) return 'aksam';
-  return 'gece';
-}
 
 const fmtNum = (n: number) => n.toLocaleString('tr-TR');
 const fmtDate = (iso: string) => {
@@ -57,8 +27,6 @@ export default function App() {
   const [store, setStore] = useState<StoreV2>(loadStore);
   const [tab, setTab] = useState<Tab>('sayac');
   const [today, setToday] = useState(() => todayKey());
-  const [daypart] = useState(() => daypartForHour(new Date().getHours()));
-  const [theme, setTheme] = useState<ThemeId>(loadTheme);
   const [activeTodayId, setActiveTodayId] = useState<string | null>(null);
   const [manual, setManual] = useState('');
   const [manualError, setManualError] = useState('');
@@ -66,25 +34,6 @@ export default function App() {
   const fullscreenSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
   useEffect(() => saveStore(store), [store]);
-
-  useEffect(() => {
-    document.documentElement.dataset.daypart = daypart;
-    return () => {
-      delete document.documentElement.dataset.daypart;
-    };
-  }, [daypart]);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // tema yalniz bu oturumda gecerli olur
-    }
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', THEME_BG[theme]);
-  }, [theme]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(!!document.fullscreenElement);
@@ -186,10 +135,6 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="bg-calligraphy" aria-hidden="true">
-        <span>ٱللَّه</span>
-        <span>مُحَمَّد</span>
-      </div>
       <header>
         <h1>Üç Aylar Tesbihi</h1>
         <p className="year-heading">
@@ -207,20 +152,6 @@ export default function App() {
           </button>
         )}
       </header>
-
-      <div className="theme-row" role="group" aria-label="Tema seçimi">
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            className={theme === t.id ? 'btn small-btn theme-btn active' : 'btn small-btn theme-btn'}
-            onClick={() => setTheme(t.id)}
-            aria-pressed={theme === t.id}
-          >
-            <span className={`swatch swatch-${t.id}`} aria-hidden="true" />
-            {t.label}
-          </button>
-        ))}
-      </div>
 
       <div className="context-card" aria-live="polite">
         <strong>{contextText}</strong>
