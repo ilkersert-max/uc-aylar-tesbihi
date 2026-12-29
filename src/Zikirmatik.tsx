@@ -21,7 +21,7 @@ import {
 const CATEGORY_LABELS: Record<FreeCategory, string> = { zikir: 'Zikir', dua: 'Dua', esma: 'Esma' };
 const TARGET_PRESETS = [33, 99, 100, 500, 1000];
 
-type Filter = 'all' | 'most' | 'popular' | 'custom' | 'hidden' | FreeCategory;
+type Filter = 'all' | 'most' | 'custom' | 'hidden' | FreeCategory;
 
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
@@ -126,8 +126,6 @@ export default function Zikirmatik() {
       list = list
         .filter((d) => getFreeCounter(store, d.id) > 0)
         .sort((a, b) => getFreeCounter(store, b.id) - getFreeCounter(store, a.id));
-    } else if (filter === 'popular') {
-      list = list.filter((d) => d.source === 'preset' && d.category !== 'esma');
     } else if (filter === 'custom') {
       list = list.filter((d) => d.source === 'custom');
     } else if (filter !== 'all') {
@@ -401,12 +399,17 @@ export default function Zikirmatik() {
   const filterChips: [Filter, string][] = [
     ['all', 'Tümü'],
     ['most', 'En çok çektiğim'],
-    ['popular', 'Popüler'],
-    ['zikir', 'Zikirler'],
-    ['dua', 'Dualar'],
-    ['esma', 'Esmalar'],
     ['custom', 'Benimkiler'],
   ];
+
+  /** Tümü'nden istenen kayıtları benkine ekler (düzenli bir kopya oluşturmaz). */
+  const addFromList = (d: FreeDhikr) => {
+    if (store.custom.some((c) => c.id === d.id)) return;
+    if (store.custom.some((c) => nameKey(c.textTr) === nameKey(d.textTr))) return;
+    const id = `custom:${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    setStore((s) => upsertCustom(s, { ...d, id }));
+    setSelectedId(id);
+  };
 
   return (
     <main>
@@ -574,6 +577,11 @@ export default function Zikirmatik() {
                   </span>
                 ) : (
                   <span className="free-actions">
+                    {d.source === 'preset' && (
+                      <button className="btn small-btn" onClick={() => addFromList(d)}>
+                        Benkine ekle
+                      </button>
+                    )}
                     <button className="btn small-btn" onClick={() => openEditForm(d)}>
                       Düzenle
                     </button>
