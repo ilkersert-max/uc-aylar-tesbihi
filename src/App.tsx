@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { MONTH_LABELS, type MonthId, type StoreV2 } from './data/model';
 import { DHIKRS } from './data/seed';
 import { dhikrCyclePeriod, expectedForDhikr, moonPhase, resolveToday } from './lib/period';
@@ -7,6 +7,8 @@ import {
   getCounter,
   loadStore,
   monthTotal,
+  parseBackup,
+  serializeBackup,
   saveStore,
   setCounter,
   todayKey,
@@ -31,6 +33,7 @@ export default function App() {
   const [manual, setManual] = useState('');
   const [manualError, setManualError] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const backupFileRef = useRef<HTMLInputElement>(null);
   const fullscreenSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled;
 
   useEffect(() => saveStore(store), [store]);
@@ -126,6 +129,27 @@ export default function App() {
     setStore((s) => setCounter(s, dhikr.id, Number(t)));
     setManual('');
     setManualError('');
+  };
+
+  const exportBackup = () => {
+    const blob = new Blob([serializeBackup(store)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'uc-aylar-tesbihi-yedek.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importBackup = async (file: File) => {
+    const restored = parseBackup(await file.text());
+    if (!restored) {
+      window.alert('Bu dosya geçerli bir yedek değil.');
+      return;
+    }
+    if (window.confirm('Yedek geri yüklensin mi? Mevcut sayaçların üzerine yazılır.')) {
+      setStore(restored);
+    }
   };
 
   const contextText =
@@ -358,6 +382,29 @@ export default function App() {
           <p className="muted">
             Çekilen {fmtNum(totalCounters(store))} / Toplam{' '}
             {fmtNum(DHIKRS.reduce((a, d) => a + expectedForDhikr(d), 0))} adet
+          </p>
+          <div className="row">
+            <button className="btn small-btn" onClick={exportBackup}>
+              Yedekle (JSON indir)
+            </button>
+            <button className="btn small-btn" onClick={() => backupFileRef.current?.click()}>
+              Yedekten geri yükle
+            </button>
+            <input
+              ref={backupFileRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void importBackup(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+          <p className="muted small">
+            Sayaçlarınız bu cihazda otomatik JSON yedeği olarak da saklanır; dosya yedeğini bu düğmeyle
+            indirip başka cihaza/tarayıcıya aktarabilirsiniz.
           </p>
           {totalCounters(store) === 0 && (
             <p className="muted">Henüz çekim yok — ilk zikrini Sayaç ekranından başlat.</p>

@@ -4,6 +4,8 @@ import { resolveToday } from './period';
 
 const KEY_V2 = 'uc-aylar-tesbihi:v2';
 const KEY_V1 = 'uc-aylar-tesbihi:v1';
+/** Sayaçların JSON yedeği: ana kayıt kaybolursa/bozulursa buradan onarılır. */
+const KEY_BAK = 'uc-aylar-tesbihi:v2:yedek';
 
 export function todayKey(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -50,22 +52,33 @@ function defaultStore(): StoreV2 {
   return { version: 2, counters: {}, selected: defaultSelected() };
 }
 
-export function loadStore(): StoreV2 {
+function parseV2(raw: string | null): StoreV2 | null {
+  if (!raw) return null;
   try {
-    const rawV2 = localStorage.getItem(KEY_V2);
-    if (rawV2) {
-      const parsed = JSON.parse(rawV2) as StoreV2;
-      if (parsed.version === 2 && parsed.counters && typeof parsed.counters === 'object') {
-        return {
-          version: 2,
-          counters: sanitizeCounters(parsed.counters),
-          selected: validSelected(parsed.selected) ?? defaultSelected(),
-          autoFollow: parsed.autoFollow === false ? false : undefined,
-        };
-      }
+    const parsed = JSON.parse(raw) as StoreV2;
+    if (parsed.version === 2 && parsed.counters && typeof parsed.counters === 'object') {
+      return {
+        version: 2,
+        counters: sanitizeCounters(parsed.counters),
+        selected: validSelected(parsed.selected) ?? defaultSelected(),
+        autoFollow: parsed.autoFollow === false ? false : undefined,
+      };
     }
   } catch {
-    // bozuk V2 kaydi: asagidaki V1 gocune / varsayilana dusulur
+    // bozuk kayit: null doner, sonraki kaynaga dusulur
+  }
+  return null;
+}
+
+export function loadStore(): StoreV2 {
+  const fromV2 = parseV2(localStorage.getItem(KEY_V2));
+  if (fromV2) return fromV2;
+
+  // Ana kayit yok/bozuk: JSON yedekten onar (ilk giriste de yedek yazilir, saveStore'a bakin)
+  const fromBackup = parseV2(localStorage.getItem(KEY_BAK));
+  if (fromBackup) {
+    saveStore(fromBackup);
+    return fromBackup;
   }
 
   try {
@@ -94,6 +107,42 @@ export function saveStore(store: StoreV2): void {
     localStorage.setItem(KEY_V2, JSON.stringify(store));
   } catch {
     // shortcut: depolama dolu/engelli ise sayac oturumda devam eder, veri kalici olmaz
+  }
+  try {
+    // JSON yedegi: yalniz dolu sayaç varken guncellenir; bos kayit iyi yedegi ezemez
+    if (Object.values(store.counters).some((n) => n > 0)) {
+      localStorage.setItem(KEY_BAK, JSON.stringify(store));
+    }
+  } catch {
+    // yedek yazilamazsa ana kayit yine de gecerlidir
+  }
+}
+
+/** Tum sayaclari tek JSON dosyasi olarak dondurur (indirilebilir yedek). */
+export function serializeBackup(store: StoreV2): string {
+  return JSON.stringify(
+    { app: 'uc-aylar-tesbihi', version: 2, exportedAt: new Date().toISOString(), store },
+    null,
+    2,
+  );
+}
+
+/** Indirilen yedek JSON'ini StoreV2'ye cevirir; gecersizse null. Sayaclar oldugu gibi korunur. */
+export function parseBackup(json: string): StoreV2 | null {
+  try {
+    const parsed = JSON.parse(json) as { store?: unknown };
+    const raw: unknown = parsed && typeof parsed === 'object' && 'store' in parsed ? parsed.store : parsed;
+    if (!raw || typeof raw !== 'object') return null;
+    const s = raw as StoreV2;
+    if (s.version !== 2 || !s.counters || typeof s.counters !== 'object') return null;
+    return {
+      version: 2,
+      counters: sanitizeCounters(s.counters),
+      selected: validSelected(s.selected) ?? defaultSelected(),
+      autoFollow: s.autoFollow === false ? false : undefined,
+    };
+  } catch {
+    return null;
   }
 }
 
