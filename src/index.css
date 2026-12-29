@@ -298,7 +298,7 @@ button.list-item:active { transform: scale(.99); }
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(10px + env(safe-area-inset-bottom));
-  width: min(400px, calc(100% - 24px));
+  width: min(560px, calc(100% - 24px));
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -357,6 +357,83 @@ button.list-item:active { transform: scale(.99); }
   .counter-info { align-items: flex-start; text-align: left; }
   .counter-info .month-row { justify-content: flex-start; }
   .counter-hero { align-items: center; }
+}
+
+/* Genel zikirmatik */
+.free-main {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  min-height: 46px;
+}
+.free-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.free-form {
+  width: min(520px, 100%);
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 12px;
+  text-align: left;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-weight: 600; font-size: .86rem; }
+.field input, .field select {
+  font: inherit;
+  width: 100%;
+  padding: 8px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--ink);
+  text-align: left;
+}
+.reset-panel { margin-top: 8px; }
+.free-toolbar {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.free-toolbar input {
+  font: inherit;
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 12px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--input-bg);
+  color: var(--ink);
+}
+.free-total { margin-left: auto; }
+.free-chips { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 4px; }
+.free-chips .chip { flex-shrink: 0; }
+.free-list { gap: 8px; margin-top: 4px; }
+.free-list .list-item { padding: 8px 10px; min-height: 0; }
+.free-list .free-main { min-height: 0; }
+.free-list .muted.block {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .free-form { display: grid; grid-template-columns: 1fr 1fr; }
+  .free-form h2, .free-form .error, .free-form .row { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,8 +13,10 @@ import {
   totalCounters,
   turInfo,
 } from './lib/storage';
+import Zikirmatik from './Zikirmatik';
+import { isResetConfirmed } from './lib/freeStore';
 
-type Tab = 'sayac' | 'zikirler' | 'ilerleme';
+type Tab = 'zikirmatik' | 'sayac' | 'zikirler' | 'ilerleme';
 const MONTHS: MonthId[] = ['recep', 'saban', 'ramazan'];
 
 const fmtNum = (n: number) => n.toLocaleString('tr-TR');
@@ -25,7 +27,9 @@ const fmtDate = (iso: string) => {
 
 export default function App() {
   const [store, setStore] = useState<StoreV2>(loadStore);
-  const [tab, setTab] = useState<Tab>('sayac');
+  const [tab, setTab] = useState<Tab>('zikirmatik');
+  const [resetArmed, setResetArmed] = useState(false);
+  const [resetText, setResetText] = useState('');
   const [today, setToday] = useState(() => todayKey());
   const [activeTodayId, setActiveTodayId] = useState<string | null>(null);
   const [manual, setManual] = useState('');
@@ -86,6 +90,8 @@ export default function App() {
   useEffect(() => {
     setManual('');
     setManualError('');
+    setResetArmed(false);
+    setResetText('');
   }, [dhikr.id]);
 
   const selectDhikr = (id: string, months: MonthId[], goCounter: boolean) => {
@@ -137,11 +143,15 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Üç Aylar Tesbihi</h1>
-        <p className="year-heading">
-          {context.cycle.hijriYear} Hicrî · {context.cycle.recepStart.slice(0, 4)}–
-          {context.cycle.endDate.slice(0, 4)} Milâdî
-        </p>
-        <p className="muted">Recep · Şaban · Ramazan</p>
+        {tab !== 'zikirmatik' && (
+          <>
+            <p className="year-heading">
+              {context.cycle.hijriYear} Hicrî · {context.cycle.recepStart.slice(0, 4)}–
+              {context.cycle.endDate.slice(0, 4)} Milâdî
+            </p>
+            <p className="muted">Recep · Şaban · Ramazan</p>
+          </>
+        )}
         {fullscreenSupported && (
           <button
             className="btn small-btn fs-btn"
@@ -153,6 +163,7 @@ export default function App() {
         )}
       </header>
 
+      {tab !== 'zikirmatik' && (
       <div className="context-card" aria-live="polite">
         <strong>{contextText}</strong>
         {store.autoFollow === false && context.status === 'inside' && (
@@ -161,7 +172,9 @@ export default function App() {
           </button>
         )}
       </div>
+      )}
 
+      {tab !== 'zikirmatik' && (
       <div className="month-row" role="tablist" aria-label="Ay seçimi">
         {MONTHS.map((m) => (
           <button
@@ -175,6 +188,9 @@ export default function App() {
           </button>
         ))}
       </div>
+      )}
+
+      {tab === 'zikirmatik' && <Zikirmatik />}
 
       {tab === 'sayac' && (
         <main className="counter-layout">
@@ -268,18 +284,46 @@ export default function App() {
             >
               Geri al
             </button>
-            <button
-              className="btn"
-              onClick={() => {
-                if (window.confirm('Bu zikrin sayacı sıfırlansın mı? Toplam silinir.')) {
-                  setStore((s) => setCounter(s, dhikr.id, 0));
-                }
-              }}
-              disabled={count === 0}
-            >
-              Sıfırla
-            </button>
+            {!resetArmed && (
+              <button className="btn" onClick={() => setResetArmed(true)} disabled={count === 0}>
+                Sıfırla
+              </button>
+            )}
           </div>
+          {resetArmed && (
+            <div className="manual-row reset-panel">
+              <label htmlFor="uc-reset">
+                Sıfırlamak için onay kutusuna <strong>sıfırla</strong> veya <strong>evet</strong> yazın
+              </label>
+              <input
+                id="uc-reset"
+                value={resetText}
+                onChange={(e) => setResetText(e.target.value)}
+                placeholder="sıfırla"
+                autoComplete="off"
+              />
+              <button
+                className="btn"
+                disabled={!isResetConfirmed(resetText)}
+                onClick={() => {
+                  setStore((s) => setCounter(s, dhikr.id, 0));
+                  setResetArmed(false);
+                  setResetText('');
+                }}
+              >
+                Onayla ve sıfırla
+              </button>
+              <button
+                className="btn small-btn"
+                onClick={() => {
+                  setResetArmed(false);
+                  setResetText('');
+                }}
+              >
+                Vazgeç
+              </button>
+            </div>
+          )}
           <p className="muted small">Kaynak: docs/uc-aylar-tesbih-listesi.md</p>
           </div>
         </main>
@@ -399,7 +443,7 @@ export default function App() {
       )}
 
       <nav className="tabs" aria-label="Ana gezinme">
-        {([['sayac', 'Sayaç'], ['zikirler', 'Zikirler'], ['ilerleme', 'İlerleme']] as [Tab, string][]).map(
+        {([['zikirmatik', 'Zikirmatik'], ['sayac', 'Sayaç'], ['zikirler', 'Zikirler'], ['ilerleme', 'İlerleme']] as [Tab, string][]).map(
           ([id, label]) => (
             <button
               key={id}
@@ -407,7 +451,7 @@ export default function App() {
               onClick={() => setTab(id)}
               aria-current={tab === id}
             >
-              {id === 'sayac' ? (
+              {id === 'zikirmatik' || id === 'sayac' ? (
                 <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="12" r="8" />
                   <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
