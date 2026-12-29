@@ -13,7 +13,8 @@ const p = (
   textTr: string,
   target: number,
   meaningTr?: string,
-): FreeDhikr => ({ id: `preset:${id}`, category, textTr, target, meaningTr, source: 'preset' });
+  recitationTr?: string,
+): FreeDhikr => ({ id: `preset:${id}`, category, textTr, target, meaningTr, recitationTr, source: 'preset' });
 
 export const PRESET_DHIKRS: FreeDhikr[] = [
   // Popüler zikirler
@@ -26,6 +27,14 @@ export const PRESET_DHIKRS: FreeDhikr[] = [
   p('salavat', 'zikir', 'ALLAHÜMME SALLİ ALA MUHAMMED', 100, 'Allah’ım, Muhammed’e salât et.'),
   p('la-ilahe-illallah', 'zikir', 'LA İLAHE İLLALLAH', 100, 'Allah’tan başka ilâh yoktur.'),
   p('hasbunallah', 'zikir', 'HASBUNALLAHU VE Nİ’MEL VEKÎL', 100, 'Allah bize yeter, O ne güzel vekildir.'),
+  p(
+    'besmele',
+    'dua',
+    'BESMELE (Bismillahirrahmanirrahim)',
+    7,
+    'Rahmân ve Rahîm olan Allah’ın adıyla (başlarım).',
+    'Bismillâhirrahmânirrahîm.',
+  ),
   p('rabbena-atina', 'dua', 'RABBENA ATİNA FİD-DÜNYA HASENETEN...', 11, 'Dünyada ve ahirette güzellik isteme duası (Bakara 201).'),
   // Sûreler + Ayete'l Kürsi (Diyanet meali ve okunuşu suraPresets.ts'de)
   ...SURA_PRESETS,

@@ -26,16 +26,28 @@ type Filter = 'all' | 'most' | 'popular' | 'custom' | 'hidden' | FreeCategory;
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
 
+/** Arama katlama: â/î/û/ş/ğ gibi işaretleri sadeleştirir ("insirah" = "inşirah"). */
+const searchFold = (s: string) =>
+  norm(s)
+    .replace(/[â]/g, 'a')
+    .replace(/[îı]/g, 'i')
+    .replace(/[û]/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c');
+
 /** İsim eşleştirme anahtarı: "İnşirah", "İnşirah Sûresi", "Ya Rahman" gibi yazımlar eşleşir. */
 const nameKey = (s: string) =>
-  norm(s)
+  searchFold(s)
     .replace(/['’`]/g, '')
     .replace(/\(.*?\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/\s+(sûresi|suresi|surasi)$/, '')
-    .replace(/^(yâ|ya)\s+/, '')
-    .replace(/[^a-zçğıöşü0-9]/g, '');
+    .replace(/\s+(suresi|surasi)$/, '')
+    .replace(/^(ya)\s+/, '')
+    .replace(/[^a-z0-9]/g, '');
 
 export default function Zikirmatik() {
   const [store, setStore] = useState<FreeStore>(loadFreeStore);
@@ -102,9 +114,12 @@ export default function Zikirmatik() {
   }, [selectedId]);
 
   const visible = useMemo(() => {
-    const q = norm(query.trim());
+    const q = searchFold(query.trim());
     const matches = (d: FreeDhikr) =>
-      !q || norm(d.textTr).includes(q) || norm(d.meaningTr ?? '').includes(q);
+      !q ||
+      searchFold(d.textTr).includes(q) ||
+      searchFold(d.meaningTr ?? '').includes(q) ||
+      searchFold(d.recitationTr ?? '').includes(q);
     if (filter === 'hidden') return hiddenItems.filter(matches);
     let list = items.filter(matches);
     if (filter === 'most') {
