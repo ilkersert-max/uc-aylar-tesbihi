@@ -88,7 +88,7 @@ export default function Zikirmatik() {
         meaningTr: d.meaningTr ?? m.meaningTr,
       };
     });
-    return [...visiblePresets, ...syncedCustom];
+    return [...syncedCustom, ...visiblePresets];
   }, [presetItems, store.custom, store.hiddenPresets]);
   const hiddenItems = useMemo(
     () => presetItems.filter((d) => store.hiddenPresets.includes(d.id)),
