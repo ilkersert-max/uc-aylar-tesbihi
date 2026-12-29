@@ -36,23 +36,6 @@ export interface Dhikr {
   defaultTarget: number;
 }
 
-export type FreeCategory = 'zikir' | 'dua' | 'esma';
-
-/**
- * Genel zikirmatik öğesi. Üç Aylar Dhikr'ından tamamen ayrıdır:
- * ay/dilim/tarih bağı yoktur, kendi sayacı kendi hedefiyle çalışır.
- */
-export interface FreeDhikr {
-  id: string;
-  category: FreeCategory;
-  /** Türkçe okunuş (kaynaktaki biçim korunur). */
-  textTr: string;
-  meaningTr?: string;
-  /** Tur adedi (33/99/100/500/1000 veya özel). */
-  target: number;
-  source: 'preset' | 'custom';
-}
-
 export interface StoreV2 {
   version: 2;
   /** dhikrId -> o zikrin kumulatif sayac toplami (gun sonunda sifirlanmaz). */
