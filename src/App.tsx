@@ -142,6 +142,15 @@ export default function App() {
           {context.cycle.endDate.slice(0, 4)} Milâdî
         </p>
         <p className="muted">Recep · Şaban · Ramazan</p>
+        <p>
+          <a
+            className="btn small-btn"
+            href="./zikirmatik.html"
+            style={{ textDecoration: 'none', display: 'inline-block' }}
+          >
+            Genel Zikirmatik →
+          </a>
+        </p>
         {fullscreenSupported && (
           <button
             className="btn small-btn fs-btn"
