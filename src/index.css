@@ -431,6 +431,13 @@ button.list-item:active { transform: scale(.99); }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.recitation {
+  white-space: pre-line;
+  max-height: 32dvh;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
 @media (min-width: 640px) {
   .free-form { display: grid; grid-template-columns: 1fr 1fr; }
   .free-form h2, .free-form .error, .free-form .row { grid-column: 1 / -1; }

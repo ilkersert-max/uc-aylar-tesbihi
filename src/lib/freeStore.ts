@@ -37,7 +37,9 @@ function sanitizeDhikr(d: Partial<FreeDhikr>, source: FreeDhikr['source']): Free
     id: d.id,
     category: CATEGORIES.includes(d.category as FreeCategory) ? (d.category as FreeCategory) : 'zikir',
     textTr: d.textTr.trim().slice(0, 300),
-    meaningTr: typeof d.meaningTr === 'string' && d.meaningTr.trim() ? d.meaningTr.trim().slice(0, 500) : undefined,
+    recitationTr:
+      typeof d.recitationTr === 'string' && d.recitationTr.trim() ? d.recitationTr.trim().slice(0, 5000) : undefined,
+    meaningTr: typeof d.meaningTr === 'string' && d.meaningTr.trim() ? d.meaningTr.trim().slice(0, 2000) : undefined,
     target: sanitizeTarget(d.target),
     source,
   };

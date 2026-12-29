@@ -47,6 +47,8 @@ export interface FreeDhikr {
   category: FreeCategory;
   /** Türkçe okunuş (kaynaktaki biçim korunur). */
   textTr: string;
+  /** Tam Türkçe okunuş metni (sûreler gibi uzun metinlerde; örn. İnşirah). */
+  recitationTr?: string;
   meaningTr?: string;
   /** Tur adedi (33/99/100/500/1000 veya özel). */
   target: number;

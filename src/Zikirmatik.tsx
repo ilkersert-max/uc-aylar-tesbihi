@@ -26,6 +26,17 @@ type Filter = 'all' | 'most' | 'popular' | 'custom' | 'hidden' | FreeCategory;
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
 
+/** İsim eşleştirme anahtarı: "İnşirah", "İnşirah Sûresi", "Ya Rahman" gibi yazımlar eşleşir. */
+const nameKey = (s: string) =>
+  norm(s)
+    .replace(/['’`]/g, '')
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\s+(sûresi|suresi|surasi)$/, '')
+    .replace(/^(yâ|ya)\s+/, '')
+    .replace(/[^a-zçğıöşü0-9]/g, '');
+
 export default function Zikirmatik() {
   const [store, setStore] = useState<FreeStore>(loadFreeStore);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -65,6 +76,12 @@ export default function Zikirmatik() {
     [store.counters],
   );
   const selected = items.find((d) => d.id === selectedId) ?? null;
+
+  const findPresetByName = (input: string): FreeDhikr | undefined => {
+    const k = nameKey(input);
+    if (!k) return undefined;
+    return presetItems.find((d) => nameKey(d.textTr) === k);
+  };
 
   useEffect(() => {
     setManual('');
@@ -146,6 +163,24 @@ export default function Zikirmatik() {
     setFormOpen(true);
   };
 
+  /** Yazılan isim kayıtlı içerikle eşleşince meal/kategori/hedefi otomatik doldurur. */
+  const handleTextChange = (v: string) => {
+    const prevMatch = findPresetByName(fText);
+    setFText(v);
+    const m = findPresetByName(v);
+    if (m && m.id !== prevMatch?.id) {
+      if (m.meaningTr) setFMeaning(m.meaningTr);
+      setFCategory(m.category);
+      if (TARGET_PRESETS.includes(m.target)) {
+        setFTargetSel(String(m.target));
+        setFCustomTarget('');
+      } else {
+        setFTargetSel('ozel');
+        setFCustomTarget(String(m.target));
+      }
+    }
+  };
+
   const submitForm = () => {
     const text = fText.trim();
     if (!text) {
@@ -165,10 +200,13 @@ export default function Zikirmatik() {
     }
     const isPresetEdit = editingId?.startsWith('preset:') ?? false;
     const id = editingId ?? `custom:${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const matched = findPresetByName(text);
+    const editingItem = editingId ? items.find((d) => d.id === editingId) : undefined;
     const item: FreeDhikr = {
       id,
       category: fCategory,
       textTr: text,
+      recitationTr: matched?.recitationTr ?? editingItem?.recitationTr,
       meaningTr: fMeaning.trim() || undefined,
       target,
       source: isPresetEdit ? 'preset' : 'custom',
@@ -210,6 +248,11 @@ export default function Zikirmatik() {
           </p>
           <h2>{selected.textTr}</h2>
           {selected.meaningTr && <p className="muted">{selected.meaningTr}</p>}
+          {selected.recitationTr && (
+            <p className="muted small recitation" lang="tr">
+              {selected.recitationTr}
+            </p>
+          )}
         </div>
 
         <div className="counter-hero">
@@ -381,7 +424,24 @@ export default function Zikirmatik() {
           <h2>{editingId ? 'Zikri düzenle' : 'Yeni zikir ekle'}</h2>
           <div className="field">
             <label htmlFor="f-text">Türkçe okunuş *</label>
-            <input id="f-text" value={fText} onChange={(e) => setFText(e.target.value)} placeholder="örn. SÜBHANALLAH" />
+            <input
+              id="f-text"
+              list="free-preset-names"
+              value={fText}
+              onChange={(e) => handleTextChange(e.target.value)}
+              placeholder="örn. SÜBHANALLAH veya İnşirah"
+            />
+            <datalist id="free-preset-names">
+              {presetItems.map((d) => (
+                <option key={d.id} value={d.textTr} />
+              ))}
+            </datalist>
+            {findPresetByName(fText) && (
+              <span className="muted small">
+                Kayıtlı içerik bulundu: meal, kategori ve hedef otomatik dolduruldu (kaynak: Diyanet meali /
+                standart liste). Dilerseniz değiştirebilirsiniz.
+              </span>
+            )}
           </div>
           <div className="field">
             <label htmlFor="f-meaning">Meali (isteğe bağlı)</label>
