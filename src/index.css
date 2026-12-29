@@ -237,7 +237,7 @@ button:disabled { opacity: .55; color: var(--muted); }
 }
 .error { color: var(--error); font-size: .8rem; margin: 4px 0 0; }
 
-.row { display: flex; gap: 8px; margin-top: 8px; }
+.row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
 
 .list { list-style: none; padding: 0; margin: 8px 0; width: 100%; display: grid; gap: 6px; text-align: left; }
 .list-item {
@@ -361,7 +361,8 @@ button.list-item:active { transform: scale(.99); }
 
 /* Genel zikirmatik */
 .free-main {
-  flex: 1;
+  flex: 1 1 170px;
+  min-width: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -373,6 +374,9 @@ button.list-item:active { transform: scale(.99); }
   padding: 0;
   min-height: 46px;
 }
+.free-main > span { min-width: 0; }
+.free-main strong { overflow-wrap: anywhere; }
+.free-list .list-item { flex-wrap: wrap; }
 .free-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .free-form {
   width: min(520px, 100%);
@@ -436,6 +440,15 @@ button.list-item:active { transform: scale(.99); }
   max-height: 32dvh;
   overflow-y: auto;
   line-height: 1.5;
+}
+
+/* Dar ekran: aksiyon dugmeleri satirin altina iner, hicbir sey tasmaz */
+@media (max-width: 560px) {
+  .free-actions { margin-left: auto; }
+  .progress-cell { min-width: 84px; }
+  .counter-info h2 { overflow-wrap: anywhere; }
+  .tabs { width: calc(100% - 16px); }
+  .tab { font-size: .74rem; }
 }
 
 @media (min-width: 640px) {

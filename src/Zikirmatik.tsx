@@ -63,10 +63,21 @@ export default function Zikirmatik() {
     () => [...PRESET_DHIKRS, ...ESMA_PRESETS].map((d) => store.presetOverrides[d.id] ?? d),
     [store.presetOverrides],
   );
-  const items = useMemo(
-    () => [...presetItems.filter((d) => !store.hiddenPresets.includes(d.id)), ...store.custom],
-    [presetItems, store.custom, store.hiddenPresets],
-  );
+  const items = useMemo(() => {
+    const visiblePresets = presetItems.filter((d) => !store.hiddenPresets.includes(d.id));
+    // Aynı isimli preset kopyası varsa eksik okunuş/meali ondan tamamlar
+    // (örn. Benimkiler'deki İnşirah ile Tümü'ndeki İnşirah içerikçe aynı görünür).
+    const syncedCustom = store.custom.map((d) => {
+      const m = presetItems.find((p) => nameKey(p.textTr) === nameKey(d.textTr));
+      if (!m) return d;
+      return {
+        ...d,
+        recitationTr: d.recitationTr ?? m.recitationTr,
+        meaningTr: d.meaningTr ?? m.meaningTr,
+      };
+    });
+    return [...visiblePresets, ...syncedCustom];
+  }, [presetItems, store.custom, store.hiddenPresets]);
   const hiddenItems = useMemo(
     () => presetItems.filter((d) => store.hiddenPresets.includes(d.id)),
     [presetItems, store.hiddenPresets],
@@ -201,6 +212,20 @@ export default function Zikirmatik() {
     const isPresetEdit = editingId?.startsWith('preset:') ?? false;
     const id = editingId ?? `custom:${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const matched = findPresetByName(text);
+    // İsim + içerik preset ile birebir aynıysa kopya oluşturma; preset'in kendisini aç
+    // (gizliyse geri yükle). Böylece Tümü ile Benimkiler arasında ayrışmış kopya oluşmaz.
+    if (
+      !editingId &&
+      matched &&
+      fCategory === matched.category &&
+      target === matched.target &&
+      fMeaning.trim() === (matched.meaningTr ?? '')
+    ) {
+      setStore((s) => restorePreset(s, matched.id));
+      setFormOpen(false);
+      setSelectedId(matched.id);
+      return;
+    }
     const editingItem = editingId ? items.find((d) => d.id === editingId) : undefined;
     const item: FreeDhikr = {
       id,
